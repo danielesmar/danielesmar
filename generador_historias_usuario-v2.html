@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador Corporativo DOCX — Historias de Usuario</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 16px 20px;
+    }
+    header h1 { margin: 0; font-size: 1.05rem; }
+    header p { margin: 4px 0 0; font-size: 0.82rem; color: #94a3b8; }
+    .wrap {
+      max-width: 1180px;
+      margin: 18px auto;
+      padding: 0 14px 40px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .wrap { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-head h2 { margin: 0; font-size: 0.98rem; }
+    textarea {
+      width: 100%;
+      min-height: 300px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      color: var(--ink);
+    }
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.sec { background: #334155; }
+    button.sec:hover { background: #1e293b; }
+    .msg {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+    .msg.err {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+    .preview {
+      max-height: 540px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+      font-size: 0.88rem;
+    }
+    table.t {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      font-size: 0.82rem;
+    }
+    table.t th, table.t td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.t th { background: #f1f5f9; }
+    table.idx th { background: #0f172a; color: #fff; }
+    .rich p { margin: 0 0 6px; }
+    .rich p:last-child { margin-bottom: 0; }
+    .rich ul, .rich ol { margin: 4px 0 6px 18px; padding: 0; }
+    .rich code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+    .page-break-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0;
+      color: #64748b;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .page-break-badge::before, .page-break-badge::after {
+      content: "";
+      flex: 1;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Generador DOCX — Iniciativas e Historias de Usuario</h1>
+    <p>Portada • Índice • Salto de página por historia • Limpieza de saltos • HTML y Markdown</p>
+  </header>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="card-head">
+        <h2>1. JSON de Entrada</h2>
+        <button type="button" class="sec" id="btnDummy">Restaurar Dummy</button>
+      </div>
+      <textarea id="jsonBox" spellcheck="false"></textarea>
+      <div class="btns">
+        <button type="button" id="btnPreview">Actualizar Vista Previa</button>
+        <button type="button" id="btnDownload">Descargar .DOCX</button>
+      </div>
+      <div id="statusMsg" class="msg">Listo.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>2. Vista Previa</h2>
+      </div>
+      <div id="previewBox" class="preview"></div>
+    </div>
+  </div>
+
+  <script>
+    const DUMMY_DATA = {
+      proyecto: "Portal de Operaciones APEX",
+      codigo_proyecto: "PRJ-APEX-2026",
+      fecha_generacion: "2026-12-06",
+      responsable_general: "Arquitectura de Aplicaciones",
+      version: "1.0",
+      iniciativas: [
+        {
+          codigo: "INI-01",
+          nombre: "Autenticación y Control de Acceso",
+          responsable: "Equipo Plataforma",
+          fase: "Sprint 1",
+          historias: [
+            {
+              id: "HU-010",
+              titulo: "Inicio de sesión con SSO",
+              estado: "En Desarrollo",
+              prioridad: "Alta",
+              estimacion: "5 pts",
+              formato: "markdown",
+              descripcion: "Permitir ingreso con **SSO corporativo**.\n\n\n\n- Validar token activo\n- Asignar **rol** según perfil\n\n\n",
+              criterios: "**Dado** un usuario activo,\n\n\n**Cuando** inicia sesión,\n**Entonces** ve el panel principal.\n\n1. Si falla el token, mostrar error.\n2. Registrar auditoría.\n\n\n",
+              notas: "Validar `APP_USER` en **Oracle APEX**.\n\n"
+            },
+            {
+              id: "HU-011",
+              titulo: "Bloqueo por intentos fallidos",
+              estado: "Pendiente",
+              prioridad: "Media",
+              estimacion: "3 pts",
+              formato: "html",
+              descripcion: "<p>Bloquear tras <strong>5 intentos fallidos</strong> en <em>15 minutos</em>.</p><br><br><br><p>Notificar al administrador en bloqueos recurrentes.</p><br><br>",
+              criterios: "<ul><li>Mostrar tiempo restante</li><li>Permitir desbloqueo por soporte</li></ul><p><br></p><p>&nbsp;</p>",
+              notas: "<p>Revisar tabla <code>SEG_LOG_LOGIN</code>.</p><br>"
+            }
+          ]
+        },
+        {
+          codigo: "INI-02",
+          nombre: "Consulta y Exportación",
+          responsable: "Equipo Core",
+          fase: "Sprint 2",
+          historias: [
+            {
+              id: "HU-020",
+              titulo: "Filtro y descarga de solicitudes",
+              estado: "Completada",
+              prioridad: "Alta",
+              estimacion: "8 pts",
+              formato: "markdown",
+              descripcion: "Consultar solicitudes por **estado** y **fecha**.\n\n\n- Ordenamiento por columna\n- Exportación corporativa\n\n",
+              criterios: "**Dado** filtros válidos,\n**Cuando** se busca,\n**Entonces** se listan los registros coincidentes.\n\n\n",
+              notas: "Revisar índices en base de datos."
+            }
+          ]
+        }
+      ]
+    };
+
+    function setMsg(text, isErr) {
+      const el = document.getElementById("statusMsg");
+      el.textContent = text;
+      el.className = isErr ? "msg err" : "msg";
+    }
+
+    function escHtml(v) {
+      return String(v == null ? "" : v)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function limpiarSaltos(text, fmt) {
+      let s = String(text == null ? "" : text);
+      const isHtml = String(fmt || "").toLowerCase() === "html";
+
+      if (!isHtml) {
+        s = s.replace(/\r\n/g, "\n").replace(/\n+$/g, "").trim();
+        s = s.replace(/\n{3,}/g, "\n\n");
+        return s;
+      }
+
+      s = s.replace(/(?:(?:\s|<br\s*\/?>|<p>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>)+)$/gi, "").trim();
+      s = s.replace(/(?:\s*<br\s*\/?>\s*){3,}/gi, "<br>");
+      s = s.replace(/(?:<p>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>\s*){2,}/gi, "<p><br></p>");
+      return s;
+    }
+
+    function mdFallback(md) {
+      const lines = String(md || "").replace(/\r\n/g, "\n").split("\n");
+      let out = "";
+      let ul = false;
+      let ol = false;
+      const inline = (s) => escHtml(s)
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.+?)\*/g, "<em>$1</em>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) {
+          if (ul) { out += "</ul>"; ul = false; }
+          if (ol) { out += "</ol>"; ol = false; }
+          continue;
+        }
+        if (/^[-*+]\s+/.test(line)) {
+          if (ol) { out += "</ol>"; ol = false; }
+          if (!ul) { out += "<ul>"; ul = true; }
+          out += "<li>" + inline(line.replace(/^[-*+]\s+/, "")) + "</li>";
+        } else if (/^\d+\.\s+/.test(line)) {
+          if (ul) { out += "</ul>"; ul = false; }
+          if (!ol) { out += "<ol>"; ol = true; }
+          out += "<li>" + inline(line.replace(/^\d+\.\s+/, "")) + "</li>";
+        } else {
+          if (ul) { out += "</ul>"; ul = false; }
+          if (ol) { out += "</ol>"; ol = false; }
+          out += "<p>" + inline(line) + "</p>";
+        }
+      }
+      if (ul) out += "</ul>";
+      if (ol) out += "</ol>";
+      return out || "<p></p>";
+    }
+
+    function toHtml(text, fmt) {
+      const limpio = limpiarSaltos(text, fmt);
+      if (String(fmt || "").toLowerCase() === "html") return limpio;
+      if (window.marked && typeof window.marked.parse === "function") {
+        return window.marked.parse(limpio);
+      }
+      return mdFallback(limpio);
+    }
+
+    function normalizeData(raw) {
+      return {
+        proyecto: raw.proyecto || "Proyecto",
+        codigo_proyecto: raw.codigo_proyecto || "N/A",
+        fecha_generacion: raw.fecha_generacion || "2026-12-06",
+        responsable_general: raw.responsable_general || "N/A",
+        version: raw.version || "1.0",
+        iniciativas: (raw.iniciativas || []).map((ini) => ({
+          ...ini,
+          historias: (ini.historias || []).map((hu) => ({
+            ...hu,
+            desc_html: toHtml(hu.descripcion, hu.formato),
+            crit_html: toHtml(hu.criterios, hu.formato),
+            notas_html: toHtml(hu.notas, hu.formato)
+          }))
+        }))
+      };
+    }
+
+    function renderPreview() {
+      try {
+        const raw = JSON.parse(document.getElementById("jsonBox").value);
+        const data = normalizeData(raw);
+        let idxRows = "";
+        let body = "";
+
+        const totalHistorias = data.iniciativas.reduce(
+          (acc, ini) => acc + ((ini.historias && ini.historias.length) || 0),
+          0
+        );
+        let contador = 0;
+
+        data.iniciativas.forEach((ini) => {
+          (ini.historias || []).forEach((hu) => {
+            idxRows += "<tr>" +
+              "<td>" + escHtml(ini.codigo + " - " + ini.nombre) + "</td>" +
+              "<td><strong>" + escHtml(hu.id) + "</strong></td>" +
+              "<td>" + escHtml(hu.titulo) + "</td>" +
+              "<td>" + escHtml(hu.estado) + "</td>" +
+            "</tr>";
+          });
+        });
+
+        body += "<div style='border-bottom:2px solid #0f766e;padding-bottom:10px;margin-bottom:14px;'>" +
+          "<div style='font-size:0.75rem;font-weight:700;color:#0f766e;'>PORTADA</div>" +
+          "<h3 style='margin:4px 0;'>" + escHtml(data.proyecto) + "</h3>" +
+          "<div style='color:#475569;font-size:0.8rem;'>" +
+            "Código: " + escHtml(data.codigo_proyecto) + " | Fecha: " + escHtml(data.fecha_generacion) + " | Versión: " + escHtml(data.version) +
+          "</div>" +
+        "</div>";
+
+        body += "<h4 style='margin:0 0 6px;'>Índice de Historias</h4>" +
+          "<table class='t idx'><thead><tr><th>Iniciativa</th><th>ID</th><th>Historia</th><th>Estado</th></tr></thead><tbody>" +
+          (idxRows || "<tr><td colspan='4'>Sin registros</td></tr>") +
+          "</tbody></table>";
+
+        data.iniciativas.forEach((ini) => {
+          body += "<h4 style='margin:14px 0 4px;border-top:2px solid #0f172a;padding-top:8px;'>" +
+            escHtml(ini.codigo + " — " + ini.nombre) + "</h4>";
+          body += "<div style='font-size:0.78rem;color:#475569;margin-bottom:8px;'>" +
+            "Responsable: " + escHtml(ini.responsable) + " | Fase: " + escHtml(ini.fase) + "</div>";
+
+          (ini.historias || []).forEach((hu) => {
+            contador++;
+            body += "<div style='font-weight:700;color:#0f766e;margin-top:8px;'>" + escHtml(hu.id + ": " + hu.titulo) + "</div>";
+            body += "<table class='t'>" +
+              "<tr><th style='width:140px;'>Nombre</th><td>" + escHtml(hu.id + " — " + hu.titulo) + "</td></tr>" +
+              "<tr><th>Estado / Prioridad</th><td>Estado: <strong>" + escHtml(hu.estado) + "</strong> | Prioridad: " + escHtml(hu.prioridad) + " | Est: " + escHtml(hu.estimacion) + "</td></tr>" +
+              "<tr><th>Descripción</th><td class='rich'>" + hu.desc_html + "</td></tr>" +
+              "<tr><th>Criterios</th><td class='rich'>" + hu.crit_html + "</td></tr>" +
+              "<tr><th>Notas</th><td class='rich'>" + hu.notas_html + "</td></tr>" +
+            "</table>";
+
+            if (contador < totalHistorias) {
+              body += "<div class='page-break-badge'>Salto de página</div>";
+            }
+          });
+        });
+
+        document.getElementById("previewBox").innerHTML = body;
+        setMsg("Vista previa actualizada.", false);
+      } catch (e) {
+        setMsg("Error en JSON: " + e.message, true);
+      }
+    }
+
+    function crc32(bytes) {
+      let crc = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        crc ^= bytes[i];
+        for (let j = 0; j < 8; j++) {
+          crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+        }
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function makeZip(files) {
+      const enc = new TextEncoder();
+      const locals = [];
+      const centrals = [];
+      let pos = 0;
+
+      for (const f of files) {
+        const nb = enc.encode(f.name);
+        const db = enc.encode(f.content);
+        const crc = crc32(db);
+        const sz = db.length;
+
+        const lh = new Uint8Array(30 + nb.length);
+        const lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, sz, true);
+        lv.setUint32(22, sz, true);
+        lv.setUint16(26, nb.length, true);
+        lh.set(nb, 30);
+        locals.push(lh, db);
+
+        const ch = new Uint8Array(46 + nb.length);
+        const cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, sz, true);
+        cv.setUint32(24, sz, true);
+        cv.setUint16(28, nb.length, true);
+        cv.setUint32(42, pos, true);
+        ch.set(nb, 46);
+        centrals.push(ch);
+
+        pos += lh.length + db.length;
+      }
+
+      const cSize = centrals.reduce((a, b) => a + b.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, cSize, true);
+      ev.setUint32(16, pos, true);
+
+      return new Blob([...locals, ...centrals, eocd], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      });
+    }
+
+    function wRun(txt, opts = {}) {
+      const b = opts.bold ? "<w:b/>" : "";
+      const it = opts.italic ? "<w:i/>" : "";
+      const font = opts.font || "Calibri";
+      const sz = opts.sz || 19;
+      const col = opts.color ? '<w:color w:val="' + opts.color + '"/>' : "";
+      return '<w:r><w:rPr><w:rFonts w:ascii="' + font + '" w:hAnsi="' + font + '"/>' + b + it + col +
+        '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr>' +
+        '<w:t xml:space="preserve">' + escHtml(txt) + '</w:t></w:r>';
+    }
+
+    function wPara(runs, opts = {}) {
+      const sb = opts.spaceBefore != null ? opts.spaceBefore : 0;
+      const sa = opts.spaceAfter != null ? opts.spaceAfter : 70;
+      const ps = opts.pStyle ? '<w:pStyle w:val="' + opts.pStyle + '"/>' : "";
+      const ind = opts.indent ? '<w:ind w:left="' + opts.indent + '"/>' : "";
+      return '<w:p><w:pPr>' + ps + ind + '<w:spacing w:before="' + sb + '" w:after="' + sa + '"/></w:pPr>' + runs + '</w:p>';
+    }
+
+    function htmlToDocxParas(htmlStr) {
+      const dom = new DOMParser().parseFromString("<div>" + (htmlStr || "") + "</div>", "text/html");
+      const root = dom.body.firstChild;
+      const paras = [];
+
+      function inlineRuns(node, st) {
+        let r = "";
+        for (const ch of node.childNodes) {
+          if (ch.nodeType === 3) {
+            if (ch.nodeValue) {
+              r += wRun(ch.nodeValue, {
+                bold: st.bold,
+                italic: st.italic,
+                font: st.code ? "Consolas" : "Calibri",
+                sz: st.code ? 18 : 19,
+                color: st.code ? "0F766E" : "1E293B"
+              });
+            }
+          } else if (ch.nodeType === 1) {
+            const tag = ch.tagName.toLowerCase();
+            if (tag === "br") { r += "<w:r><w:br/></w:r>"; continue; }
+            r += inlineRuns(ch, {
+              bold: st.bold || tag === "strong" || tag === "b",
+              italic: st.italic || tag === "em" || tag === "i",
+              code: st.code || tag === "code"
+            });
+          }
+        }
+        return r;
+      }
+
+      function walk(el, prefix, indent) {
+        for (const ch of el.childNodes) {
+          if (ch.nodeType === 3) {
+            const t = ch.nodeValue.trim();
+            if (t) paras.push(wPara(wRun(t), { indent, spaceAfter: 60 }));
+          } else if (ch.nodeType === 1) {
+            const tag = ch.tagName.toLowerCase();
+            if (tag === "ul") {
+              for (const li of ch.children) {
+                if (li.tagName && li.tagName.toLowerCase() === "li") walk(li, "• ", indent + 240);
+              }
+            } else if (tag === "ol") {
+              let n = 1;
+              for (const li of ch.children) {
+                if (li.tagName && li.tagName.toLowerCase() === "li") {
+                  walk(li, n + ". ", indent + 240);
+                  n++;
+                }
+              }
+            } else if (tag === "li" || tag === "p" || tag === "div") {
+              const pfx = prefix ? wRun(prefix, { bold: true, color: "0F766E" }) : "";
+              const runs = pfx + inlineRuns(ch, { bold: false, italic: false, code: false });
+              if (runs) {
+                paras.push(wPara(runs, { indent, spaceAfter: 60 }));
+              }
+            } else if (tag === "br") {
+              paras.push(wPara("", { indent, spaceAfter: 40 }));
+            } else {
+              const runs = inlineRuns(ch, { bold: false, italic: false, code: false });
+              if (runs) {
+                paras.push(wPara(runs, { indent, spaceAfter: 60 }));
+              }
+            }
+          }
+        }
+      }
+
+      walk(root, null, 0);
+      return paras.length ? paras.join("") : wPara(wRun("—", { color: "64748B" }), { spaceAfter: 0 });
+    }
+
+    function wCell(inner, width, fill) {
+      const shd = fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + fill + '"/>' : "";
+      return '<w:tc><w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + shd + '</w:tcPr>' + inner + '</w:tc>';
+    }
+
+    function wTbl(rows, widths) {
+      const grid = widths.map((w) => '<w:gridCol w:w="' + w + '"/>').join("");
+      return '<w:tbl><w:tblPr><w:tblW w:w="9720" w:type="dxa"/>' +
+        '<w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>' +
+        '<w:left w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/><w:right w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>' +
+        '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/></w:tblBorders>' +
+        '<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar>' +
+        '</w:tblPr><w:tblGrid>' + grid + '</w:tblGrid>' + rows + '</w:tbl>';
+    }
+
+    function buildDocxBlob(data) {
+      let body = "";
+
+      // Portada
+      body += wPara(wRun("DOCUMENTACIÓN TÉCNICA Y FUNCIONAL", { bold: true, sz: 20, color: "0F766E" }), { spaceBefore: 500, spaceAfter: 100 });
+      body += wPara(wRun(data.proyecto, { bold: true, sz: 48, color: "0F172A" }), { spaceAfter: 140 });
+      body += wPara(wRun("Catálogo de Iniciativas e Historias de Usuario", { sz: 26, color: "475569" }), { spaceAfter: 300 });
+
+      const meta = [
+        ["Código", data.codigo_proyecto],
+        ["Fecha", data.fecha_generacion],
+        ["Responsable", data.responsable_general],
+        ["Versión", data.version]
+      ].map((pair) => "<w:tr>" +
+        wCell(wPara(wRun(pair[0], { bold: true }), { spaceAfter: 0 }), 2500, "F1F5F9") +
+        wCell(wPara(wRun(pair[1]), { spaceAfter: 0 }), 7220, "FFFFFF") +
+      "</w:tr>").join("");
+      body += wTbl(meta, [2500, 7220]);
+      body += "<w:p><w:r><w:br w:type='page'/></w:r></w:p>";
+
+      // Índice
+      body += wPara(wRun("Índice General", { bold: true, sz: 32, color: "0F172A" }), { spaceAfter: 120 });
+      body += "<w:p><w:pPr><w:spacing w:after='140'/></w:pPr>" +
+        "<w:r><w:fldChar w:fldCharType='begin'/></w:r>" +
+        "<w:r><w:instrText xml:space='preserve'> TOC \\o \"1-2\" \\h \\z \\u </w:instrText></w:r>" +
+        "<w:r><w:fldChar w:fldCharType='separate'/></w:r>" +
+        wRun("En Word: clic derecho sobre el índice > Actualizar campo.", { italic: true, sz: 18, color: "64748B" }) +
+        "<w:r><w:fldChar w:fldCharType='end'/></w:r></w:p>";
+
+      const idxHdr = "<w:tr>" +
+        wCell(wPara(wRun("Iniciativa", { bold: true, color: "FFFFFF" }), { spaceAfter: 0 }), 2500, "0F172A") +
+        wCell(wPara(wRun("ID", { bold: true, color: "FFFFFF" }), { spaceAfter: 0 }), 1300, "0F172A") +
+        wCell(wPara(wRun("Historia", { bold: true, color: "FFFFFF" }), { spaceAfter: 0 }), 4220, "0F172A") +
+        wCell(wPara(wRun("Estado", { bold: true, color: "FFFFFF" }), { spaceAfter: 0 }), 1700, "0F172A") +
+      "</w:tr>";
+
+      const idxRows = [];
+      data.iniciativas.forEach((ini) => {
+        (ini.historias || []).forEach((hu) => {
+          idxRows.push("<w:tr>" +
+            wCell(wPara(wRun(ini.codigo + " - " + ini.nombre, { sz: 18 }), { spaceAfter: 0 }), 2500, "F8FAFC") +
+            wCell(wPara(wRun(hu.id, { bold: true, sz: 18 }), { spaceAfter: 0 }), 1300, "FFFFFF") +
+            wCell(wPara(wRun(hu.titulo, { sz: 18 }), { spaceAfter: 0 }), 4220, "FFFFFF") +
+            wCell(wPara(wRun(hu.estado, { sz: 18, color: "0F766E" }), { spaceAfter: 0 }), 1700, "F8FAFC") +
+          "</w:tr>");
+        });
+      });
+      body += wTbl(idxHdr + idxRows.join(""), [2500, 1300, 4220, 1700]);
+      body += "<w:p><w:r><w:br w:type='page'/></w:r></w:p>";
+
+      // Iteración por iniciativa e historia con salto de página entre historias
+      const totalHistorias = data.iniciativas.reduce(
+        (acc, ini) => acc + ((ini.historias && ini.historias.length) || 0),
+        0
+      );
+      let contadorHistoria = 0;
+
+      data.iniciativas.forEach((ini) => {
+        body += wPara(wRun(ini.codigo + " — " + ini.nombre, { bold: true, sz: 28, color: "0F172A" }), { pStyle: "Heading1", spaceBefore: 0, spaceAfter: 60 });
+        body += wPara(wRun("Responsable: " + ini.responsable + "  |  Fase: " + ini.fase, { sz: 18, color: "475569" }), { spaceAfter: 120 });
+
+        (ini.historias || []).forEach((hu) => {
+          contadorHistoria++;
+          body += wPara(wRun(hu.id + ": " + hu.titulo, { bold: true, sz: 22, color: "0F766E" }), { pStyle: "Heading2", spaceBefore: 40, spaceAfter: 60 });
+          const r1 = "<w:tr>" + wCell(wPara(wRun("Nombre", { bold: true }), { spaceAfter: 0 }), 2400, "F1F5F9") + wCell(wPara(wRun(hu.id + " — " + hu.titulo, { bold: true }), { spaceAfter: 0 }), 7320, "FFFFFF") + "</w:tr>";
+          const r2 = "<w:tr>" + wCell(wPara(wRun("Estado / Prioridad", { bold: true }), { spaceAfter: 0 }), 2400, "F1F5F9") + wCell(wPara(wRun("Estado: " + hu.estado + "  |  Prioridad: " + hu.prioridad + "  |  Estimación: " + hu.estimacion), { spaceAfter: 0 }), 7320, "FFFFFF") + "</w:tr>";
+          const r3 = "<w:tr>" + wCell(wPara(wRun("Descripción", { bold: true }), { spaceAfter: 0 }), 2400, "F1F5F9") + wCell(htmlToDocxParas(hu.desc_html), 7320, "FFFFFF") + "</w:tr>";
+          const r4 = "<w:tr>" + wCell(wPara(wRun("Criterios de Aceptación", { bold: true }), { spaceAfter: 0 }), 2400, "F1F5F9") + wCell(htmlToDocxParas(hu.crit_html), 7320, "FFFFFF") + "</w:tr>";
+          const r5 = "<w:tr>" + wCell(wPara(wRun("Notas", { bold: true }), { spaceAfter: 0 }), 2400, "F1F5F9") + wCell(htmlToDocxParas(hu.notas_html), 7320, "FFFFFF") + "</w:tr>";
+          body += wTbl(r1 + r2 + r3 + r4 + r5, [2400, 7320]);
+
+          if (contadorHistoria < totalHistorias) {
+            body += "<w:p><w:r><w:br w:type='page'/></w:r></w:p>";
+          }
+        });
+      });
+
+      const docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body +
+        '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1152" w:right="1260" w:bottom="1152" w:left="1260"/></w:sectPr>' +
+        '</w:body></w:document>';
+
+      const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+        '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="19"/><w:color w:val="1E293B"/></w:rPr></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="28"/><w:color w:val="0F172A"/></w:rPr></w:style>' +
+        '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="22"/><w:color w:val="0F766E"/></w:rPr></w:style>' +
+        '</w:styles>';
+
+      const ctXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+        '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+        '</Types>';
+
+      const relsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+        '</Relationships>';
+
+      const wRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+        '</Relationships>';
+
+      return makeZip([
+        { name: "[Content_Types].xml", content: ctXml },
+        { name: "_rels/.rels", content: relsXml },
+        { name: "word/_rels/document.xml.rels", content: wRelsXml },
+        { name: "word/styles.xml", content: stylesXml },
+        { name: "word/document.xml", content: docXml }
+      ]);
+    }
+
+    function downloadDocx() {
+      try {
+        const raw = JSON.parse(document.getElementById("jsonBox").value);
+        const data = normalizeData(raw);
+        const blob = buildDocxBlob(data);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Historias_" + data.codigo_proyecto + ".docx";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        setMsg("Archivo .docx generado y descargado.", false);
+      } catch (e) {
+        setMsg("Error al generar .docx: " + e.message, true);
+      }
+    }
+
+    function resetDummy() {
+      document.getElementById("jsonBox").value = JSON.stringify(DUMMY_DATA, null, 2);
+      renderPreview();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("btnDummy").addEventListener("click", resetDummy);
+      document.getElementById("btnPreview").addEventListener("click", renderPreview);
+      document.getElementById("btnDownload").addEventListener("click", downloadDocx);
+      resetDummy();
+    });
+  </script>
+</body>
+</html>
